@@ -1,0 +1,378 @@
+// ---------------------------------------------------------------------------
+// ArkSzept VoS - pure voice module logic (spec ARKSZEPT-v1 sec. 16).
+// No DOM, no Web Audio: silence trim, codec auto-selection ladder (16.5),
+// multicast split into variants by caps (16.6 item 6, decision 26).
+// Input/output: Int16Array PCM 8 kHz mono + numbers. Tests: vos.test.mjs.
+// ---------------------------------------------------------------------------
+
+import { VOICE_MAX_BODY, voiceBudgetBytes } from "./wire.js";
+import { arkadiaProfile } from "./profile.js";
+import { unpackOpusDiet } from "./webm.js";
+
+export const VOICE_HARD_STOP_MS = 10000; // V5: multicast time cap (N >= 2)
+export const VOICE_HARD_STOP_SOLO_MS = 30000; // V2 v1.8: solo time cap (N = 1)
+
+// v1.8 (wave W): line tier per recipient count N (sec. 16.3 V1, hard
+// floor; N >= 4 -> 1 line and the rest of the budget is forfeited - accepted deliberately)
+export const VOICE_TIER_LINES = { 1: 6, 2: 3, 3: 2 };
+export function voiceTierLines(n) {
+    return n >= 4 ? 1 : VOICE_TIER_LINES[n];
+}
+
+// wave 4.0.19 (quality from budget): Opus CBR per tier, diet time cap
+// computed from the budget instead of a fixed 30 s. A 20 ms frame = bitrate/400 B
+// (CBR, bitrate divisible by 400 -> whole frame bytes); the diet container
+// = 2 B header + 2 B/packet (tests/vos-diet.test.mjs). Below
+// the 5 s floor the diet does not apply (N >= 4 always gets Codec2 1300).
+export const VOICE_DIET_BITRATE_BPS = { 1: 12000, 2: 8000, 3: 6400 };
+export const VOICE_DIET_FLOOR_MS = 5000;
+
+/** Diet container size for CBR: ceil(d/20) frames x (bytes+2) + 2. */
+export function opusDietBytes(bitrateBps, durationMs) {
+    const frame = bitrateBps / 400;
+    const frames = Math.ceil(durationMs / 20);
+    return frames * (frame + 2) + 2;
+}
+
+/**
+ * The longest recording that fits the budget as a CBR diet
+ * (container header + caption subtracted before the division).
+ * @param {number} n recipient count (tier)
+ * @param {number} budgetBytes voice budget of the tier (voiceBudgetBytes)
+ * @param {number} [captionLen] caption bytes (default 0)
+ * @returns {number|null} cap in ms or null (a tier without diet)
+ */
+export function voiceDietCapMs(n, budgetBytes, captionLen = 0) {
+    const br = n >= 4 ? undefined : VOICE_DIET_BITRATE_BPS[n];
+    if (!br) return null;
+    const frame = br / 400;
+    const frames = Math.floor((budgetBytes - captionLen - 2) / (frame + 2));
+    const capMs = frames * 20;
+    return capMs >= VOICE_DIET_FLOOR_MS ? capMs : null;
+}
+
+// quality labels for the preview (16.5: "quality: good radio" etc.)
+export const CODEC_LABELS = {
+    6: "komunikatorowa",
+    0: "dobra radiowa",
+    1: "radiowa",
+    2: "radiowa taktyczna",
+};
+
+// Codec2 frame parameters (measured 2026-09-18/19, spec sec. 16.2):
+// [frame_ms, bytes_per_frame]; 700C (3) has receive and decode support,
+// but the sender ladder does not select it (16.5)
+const C2_FRAME = { 0: [20, 8], 1: [20, 6], 2: [40, 7], 3: [40, 4] };
+
+/** Minimum PCM for one full frame of the selected codec. */
+export function voiceMinimumSamples(sampleRate, codecId = 6) {
+    if (!Number.isFinite(sampleRate) || sampleRate <= 0) return Number.POSITIVE_INFINITY;
+    const frameMs = codecId === 2 ? 40 : 20;
+    return Math.ceil(sampleRate * frameMs / 1000);
+}
+
+/**
+ * Validation of a freshly encoded sender variant: zero bytes,
+ * a fractional Codec2 frame and a broken diet are not ready to send.
+ * ID 3 is outside the sender ladder; this function does not classify reception.
+ */
+export function voiceBitstreamComplete(codecId, bitstream) {
+    if (!(bitstream instanceof Uint8Array) || bitstream.length === 0) return false;
+    if (codecId === 6) return unpackOpusDiet(bitstream) !== null;
+    const frame = C2_FRAME[codecId];
+    if (!frame || codecId === 3) return false;
+    return bitstream.length % frame[1] === 0;
+}
+
+// silence trim (16.6 item 2): energy gate with ~150 ms time hysteresis -
+// a short pause in speech is not cut, a whispered word onset is preserved
+const TRIM_THRESHOLD = 500; // int16 energy threshold (conservative)
+const TRIM_HYSTERESIS_MS = 150;
+const TRIM_WINDOW_MS = 10;
+
+/**
+ * @param {Int16Array} pcm 8 kHz mono
+ * @param {number} sampleRate
+ * @returns {{pcm: Int16Array, durationMs: number}} durationMs=0 = silence only
+ */
+export function trimSilence(pcm, sampleRate) {
+    const win = Math.max(1, Math.round((TRIM_WINDOW_MS * sampleRate) / 1000));
+    const hang = Math.round((TRIM_HYSTERESIS_MS * sampleRate) / 1000);
+    const n = pcm.length;
+    let first = -1;
+    for (let i = 0; i < n; i += win) {
+        let peak = 0;
+        const end = Math.min(i + win, n);
+        for (let j = i; j < end; j++) {
+            const v = Math.abs(pcm[j]);
+            if (v > peak) peak = v;
+        }
+        if (peak >= TRIM_THRESHOLD) {
+            first = i;
+            break;
+        }
+    }
+    if (first < 0) return { pcm: new Int16Array(0), durationMs: 0 };
+    let last = -1;
+    for (let i = n - 1; i >= first; i--) {
+        if (Math.abs(pcm[i]) >= TRIM_THRESHOLD) {
+            last = i;
+            break;
+        }
+    }
+    const from = Math.max(0, first - hang);
+    const to = Math.min(n, last + hang);
+    return {
+        pcm: pcm.slice(from, to),
+        durationMs: Math.round(((to - from) / sampleRate) * 1000),
+    };
+}
+
+/**
+ * Codec2 bitstream size for a recording (frame ceiling x frame bytes).
+ * @param {number} codecId 0-3
+ * @param {number} durationMs
+ */
+export function codec2Bytes(codecId, durationMs) {
+    const [frameMs, bpf] = C2_FRAME[codecId];
+    return Math.ceil(durationMs / frameMs) * bpf;
+}
+
+/**
+ * Auto-selection ladder (16.5 v1.8): the best codec that fits.
+ * audio_budget = budgetBytes - caption_len; budgetBytes per tier L
+ * (voiceBudgetBytes(L), sec. 16.1) - default VOICE_MAX_BODY = tier
+ * of 1 line (call compatibility with v1.7). Opus diet (codec 6) when
+ * the peer has bit5 (0x20) and a diet bitstream exists and fits the budget;
+ * then Codec2 3200 -> 2400 -> 1300. Over 30 s -> null (V2 v1.8);
+ * multicast enforces the 10 s cap above (VOICE_HARD_STOP_MS, guard V5).
+ * 700C (id 3) stays outside the sender ladder, while the receiver
+ * accepts and decodes it. Even with the 10 s multicast cap, 1300
+ * always suffices (10 s ~ 1760 B <= 2305 B); when 0/1/2 does not fit
+ * the budget, the result is null instead of the 700C variant.
+ * W7 (3.8.0): legacy Opus/WebM (codec 4, caps bit3) removed - zero
+ * backward compatibility (owner decision 2026-09-27, no users);
+ * a peer with the old caps 0x08 simply gets Codec2.
+ * @param {{budgetBytes?: number, durationMs: number, captionLen: number,
+ *   dietBytes?: number|null, peerCaps: number}} arg
+ * @returns {number|null} codec_id or null (does not fit)
+ */
+export function pickCodec({ budgetBytes = VOICE_MAX_BODY, durationMs, captionLen = 0, dietBytes = null, peerCaps }) {
+    if (durationMs > VOICE_HARD_STOP_SOLO_MS) return null;
+    const budget = budgetBytes - captionLen;
+    if ((peerCaps & 0x20) !== 0 && dietBytes !== null && dietBytes <= budget) return 6;
+    for (const id of [0, 1, 2]) {
+        if (codec2Bytes(id, durationMs) <= budget) return id;
+    }
+    return null;
+}
+
+// ---------------------------------------------------------------------------
+// U4c: file path (spec 16.6 item 1b) - pure DSP functions
+// ---------------------------------------------------------------------------
+
+/**
+ * Downmix to mono (channel average). Input: Float32 channels of the same
+ * length (as from AudioBuffer.getChannelData).
+ * @param {Float32Array[]} channels
+ * @returns {Float32Array}
+ */
+export function downmixToMono(channels) {
+    const n = channels[0].length;
+    const out = new Float32Array(n);
+    for (const ch of channels) {
+        for (let i = 0; i < n; i++) out[i] += ch[i];
+    }
+    const k = channels.length;
+    if (k > 1) for (let i = 0; i < n; i++) out[i] /= k;
+    return out;
+}
+
+// wave 4.0.19: anti-aliasing in the 8 kHz path. Decimation without a filter
+// folds frequencies above 4 kHz back into the band (e.g. a 6 kHz tone
+// from 16 kHz lands at 2 kHz - a metallic rattle). Core:
+// windowed-sinc low-pass + Blackman, 33 taps, cutoff 3600 Hz
+// (90% of the output Nyquist), sum normalized to 1 (unity DC).
+const FIR_M = 16;
+const FIR_CUTOFF_HZ = 3600;
+const firCache = new Map();
+
+// Rdzen windowed-sinc (Blackman) o zadanym pol-rozmiarze i cutoff w Hz
+// Windowed-sinc (Blackman) core of the given half-size and input cutoff in Hz.
+// and the 48 k path (wave 4.0.19).
+function firKernelFor(fromRate, cutoffHz, halfM) {
+    const key = `${fromRate}:${cutoffHz}:${halfM}`;
+    let k = firCache.get(key);
+    if (k) return k;
+    const normCut = cutoffHz / fromRate; // cycles per input sample
+    const raw = new Float64Array(2 * halfM + 1);
+    let sum = 0;
+    for (let i = 0; i <= 2 * halfM; i++) {
+        const t = i - halfM;
+        const win = 0.42 + 0.5 * Math.cos((Math.PI * t) / halfM) + 0.08 * Math.cos((2 * Math.PI * t) / halfM);
+        const s = t === 0 ? 2 * normCut : Math.sin(2 * Math.PI * normCut * t) / (Math.PI * t);
+        raw[i] = s * win;
+        sum += raw[i];
+    }
+    k = new Float64Array(2 * halfM + 1);
+    for (let i = 0; i <= 2 * halfM; i++) k[i] = raw[i] / sum;
+    firCache.set(key, k);
+    return k;
+}
+
+function firKernel(fromRate) {
+    return firKernelFor(fromRate, FIR_CUTOFF_HZ, FIR_M);
+}
+
+/**
+ * Resampling to 8 kHz mono int16 (Codec2 path; file Opus has a separate
+ * resampler to 48 k). fromRate > 8000: windowed-sinc convolution
+ * (anti-aliasing, above). fromRate <= 8000: linear interpolation
+ * (up-sampling, no images to fold). For 8000 the length is unchanged.
+ * @param {Float32Array} pcm float -1..1
+ * @param {number} fromRate
+ * @returns {Int16Array}
+ */
+export function resampleTo8k(pcm, fromRate) {
+    const ratio = fromRate / 8000;
+    const n = Math.floor(pcm.length / ratio);
+    const out = new Int16Array(n);
+    if (fromRate <= 8000) {
+        for (let i = 0; i < n; i++) {
+            const pos = i * ratio;
+            const a = Math.floor(pos);
+            const b = Math.min(a + 1, pcm.length - 1);
+            const frac = pos - a;
+            const v = pcm[a] + (pcm[b] - pcm[a]) * frac;
+            out[i] = Math.round(Math.max(-1, Math.min(1, v)) * 32767);
+        }
+        return out;
+    }
+    const k = firKernel(fromRate);
+    const len = pcm.length;
+    for (let i = 0; i < n; i++) {
+        const pos = (i * fromRate) / 8000;
+        const base = Math.floor(pos);
+        const frac = pos - base;
+        let acc = 0;
+        for (let t = 0; t <= 2 * FIR_M; t++) {
+            // the core sampled at (t - frac): lerp between k[t-1] and k[t],
+            // deterministic phase error << 1 input sample
+            const k0 = k[t - 1 < 0 ? 0 : t - 1];
+            const k1 = k[t];
+            const w = k0 * frac + k1 * (1 - frac);
+            const idx = base + t - FIR_M;
+            const sample = idx < 0 ? pcm[0] : idx >= len ? pcm[len - 1] : pcm[idx];
+            acc += w * sample;
+        }
+        out[i] = Math.round(Math.max(-1, Math.min(1, acc)) * 32767);
+    }
+    return out;
+}
+
+/**
+ * Resampling to 48 kHz mono int16 (file Opus path, wave 4.0.19) -
+ * the full band of the original sampling. Windowed-sinc convolution
+ * in both directions: anti-aliasing on decimation (>48 k) and image
+ * attenuation on interpolation (<48 k; the zero-stuffing from v1.8 left spectral
+ * copies at multiples of fromRate). Cutoff at 90% of the input-side Nyquist,
+ * on upsampling half of the taps scaled up (FIR_M * 48000/fromRate),
+ * so the filter slope is equally steep. 48000: a pure float ->
+ * int16 conversion.
+ * @param {Float32Array} pcm float -1..1
+ * @param {number} fromRate
+ * @returns {Int16Array} 48 kHz mono
+ */
+export function resampleTo48k(pcm, fromRate) {
+    if (fromRate === 48000) {
+        const out = new Int16Array(pcm.length);
+        for (let i = 0; i < pcm.length; i++) {
+            out[i] = Math.round(Math.max(-1, Math.min(1, pcm[i])) * 32767);
+        }
+        return out;
+    }
+    const lowSide = Math.min(fromRate, 48000);
+    const cutoff = (lowSide / 2) * 0.9;
+    const halfM = fromRate < 48000
+        ? Math.min(128, Math.max(FIR_M, Math.ceil((FIR_M * 48000) / fromRate)))
+        : FIR_M;
+    const k = firKernelFor(fromRate, cutoff, halfM);
+    const ratio = fromRate / 48000;
+    const n = Math.floor(pcm.length / ratio);
+    const out = new Int16Array(n);
+    const len = pcm.length;
+    for (let i = 0; i < n; i++) {
+        const pos = i * ratio;
+        const base = Math.floor(pos);
+        const frac = pos - base;
+        let acc = 0;
+        for (let t = 0; t <= 2 * halfM; t++) {
+            const k0 = k[t - 1 < 0 ? 0 : t - 1];
+            const k1 = k[t];
+            const w = k0 * frac + k1 * (1 - frac);
+            const idx = base + t - halfM;
+            const sample = idx < 0 ? pcm[0] : idx >= len ? pcm[len - 1] : pcm[idx];
+            acc += w * sample;
+        }
+        out[i] = Math.round(Math.max(-1, Math.min(1, acc)) * 32767);
+    }
+    return out;
+}
+
+/**
+ * Hard time cap for a file (V2/V5 v1.8 + wave 4.0.19): a microphone
+ * recording stops by itself, the file is cut to the cap (with a note in the
+ * preview). Solo mode (N = 1): 30 s; multi mode (N >= 2): 10 s.
+ * Default is multi (call compatibility with v1.7). An explicit capMs
+ * (wave 4.0.19) overrides the mode cap - the solo file path cuts to the diet
+ * cap, not to the protocol ceiling.
+ * @param {Int16Array} pcm
+ * @param {number} sampleRate
+ * @param {"solo"|"multi"} [mode]
+ * @param {number|null} [capMs]
+ * @returns {{pcm: Int16Array, cut: boolean}}
+ */
+export function cutVoiceCap(pcm, sampleRate, mode = "multi", capMs = null) {
+    const cap = capMs !== null ? capMs : mode === "solo" ? VOICE_HARD_STOP_SOLO_MS : VOICE_HARD_STOP_MS;
+    const max = cap * (sampleRate / 1000);
+    if (pcm.length <= max) return { pcm, cut: false };
+    return { pcm: pcm.slice(0, max), cut: true };
+}
+
+/**
+ * Multicast with per-recipient codec selection (decision 26): the ladder is
+ * computed separately per each recipient's caps; recipients grouped by variant (at
+ * most two: Opus-diet and Codec2). Recipients without caps bit0 (old
+ * version, no voice) are skipped with a reason (spec 16.4). Budget per tier
+ * v1.8: N = number of recipients in the plan -> voiceTierLines(N) lines ->
+ * voiceBudgetBytes(L) B (sec. 16.3 V1/V3, decision 29).
+ * @param {{durationMs: number, captionLen: number,
+ *   dietBytes?: number|null, budgetBytes?: number,
+ *   recipients: {name: string, caps: number}[]}} arg
+ * @returns {{variants: {codecId: number, names: string[]}[],
+ *   skipped: {name: string, reason: string}[]}}
+ */
+export function planMulticastVariants({ durationMs, captionLen, dietBytes = null, recipients,
+        budgetBytes = voiceBudgetBytes(voiceTierLines(recipients.length)), pickCodecFn = pickCodec,
+        profile = arkadiaProfile }) {
+    const skipped = [];
+    const byCodec = new Map();
+    for (const r of recipients) {
+        if ((r.caps & 0x01) === 0) {
+            skipped.push({ name: r.name, reason: profile.voice.skipNoVoice });
+            continue;
+        }
+        const codecId = pickCodecFn({ budgetBytes, durationMs, captionLen, dietBytes, peerCaps: r.caps });
+        if (codecId === null) {
+            skipped.push({ name: r.name, reason: profile.voice.skipOverBudget });
+            continue;
+        }
+        if (!byCodec.has(codecId)) byCodec.set(codecId, []);
+        byCodec.get(codecId).push(r.name);
+    }
+    // F-10 (W8 wave C): hard cap of 2 variants (decision 26) - a ladder
+    // regression = an exception instead of a silent 3+ variant plan
+    if (byCodec.size > 2) throw new Error("ASK_MULTICAST_VARIANTS: more than 2 codec variants (decision 26)");
+    const variants = [...byCodec.entries()].map(([codecId, names]) => ({ codecId, names }));
+    return { variants, skipped };
+}

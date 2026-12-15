@@ -9,8 +9,7 @@
   "files": [
     "src/",
     "LICENSE",
-    "README.md",
-    "THIRD-PARTY-NOTICES.md"
+    "README.md"
   ],
   "engines": {
     "node": ">=18"
@@ -37,5 +36,8 @@
     "x25519",
     "aes-gcm",
     "gmcp"
-  ]
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  }
 }

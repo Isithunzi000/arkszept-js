@@ -53,7 +53,7 @@ function sourceFileAtPin(tarball, innerPrefix, file) {
 
 test("manifest: structure and source pin are valid", () => {
   const m = readManifest();
-  assert.equal(m.schemaVersion, 1);
+  assert.equal(m.schemaVersion, 2);
   assert.equal(typeof m.source.repo, "string");
   assert.match(m.source.sha, /^[0-9a-f]{40}$/);
   assert.equal(typeof m.source.tarball, "string");
@@ -88,7 +88,7 @@ test("provenance: hashes match the pinned source commit (network)", { timeout: 3
       continue;
     }
     const actual = sha256(content);
-    if (actual !== entry.sha256) failures.push(`${file}: sha256 mismatch`);
+    if (actual !== entry.sourceSha256) failures.push(`${file}: sourceSha256 mismatch`);
   }
   assert.deepEqual(failures, []);
 });

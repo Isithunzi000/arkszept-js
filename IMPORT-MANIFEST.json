@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": {
     "repo": "Isithunzi000/arkadia-dargoth-arkszept",
     "sha": "0a0963609104c6f9e087852515fb3f7fe10c87a3",
@@ -8,62 +8,77 @@
   "files": {
     "wire.js": {
       "package": "arkszept-js",
-      "sha256": "592e4f1203b053c5fb17d61d6a0c70d26ed931fee60865755e2135f7b180c561"
+      "sourceSha256": "592e4f1203b053c5fb17d61d6a0c70d26ed931fee60865755e2135f7b180c561",
+      "sha256": "601987d065549e1a490776a1700e825df045220f2d2aed9be035c58800fce8c8"
     },
     "ios.js": {
       "package": "arkszept-js",
-      "sha256": "87e28d839b90a0048bcdf0feb80e7cdfcf8d933b1c9fa1fa1f34d989c5841523"
+      "sourceSha256": "87e28d839b90a0048bcdf0feb80e7cdfcf8d933b1c9fa1fa1f34d989c5841523",
+      "sha256": "daa0d9712a503428d64be5f60d73545069b0233939a0e859ea6d3ece23320a6e"
     },
     "ios_state.js": {
       "package": "arkszept-js",
-      "sha256": "26be88b71cac76baa398926ed8dd774f376c0fcb176346cb3945085d4feff099"
+      "sourceSha256": "26be88b71cac76baa398926ed8dd774f376c0fcb176346cb3945085d4feff099",
+      "sha256": "14844f62b6e634a90227094e648609b0a1b70e08d1dedf9d871703ae605dff37"
     },
     "webm.js": {
       "package": "arkszept-js",
-      "sha256": "d32c0ed346d62d8816bf7be7f49b8f4c65862987276b0d8a54bbb989b88436f4"
+      "sourceSha256": "d32c0ed346d62d8816bf7be7f49b8f4c65862987276b0d8a54bbb989b88436f4",
+      "sha256": "381e41f391b3026563e74d6d98239eed02618174c89733995e05d87f06ffd43c"
     },
     "vos.js": {
       "package": "arkszept-js",
-      "sha256": "36b9784c1023bffa990aab402ae1da71a310fdd31d2b279a2f9a761d0fbacea5"
+      "sourceSha256": "36b9784c1023bffa990aab402ae1da71a310fdd31d2b279a2f9a761d0fbacea5",
+      "sha256": "af5ef556f34cd076b3ee2139ff10f27a6c97eb8539773d764f2771f9be1325d7"
     },
     "emoji.js": {
       "package": "arkszept-js",
-      "sha256": "127f4bf2794222e2d9ccdaa787755c71f8f01ccc5a0b68fc640aecd5fae02258"
+      "sourceSha256": "127f4bf2794222e2d9ccdaa787755c71f8f01ccc5a0b68fc640aecd5fae02258",
+      "sha256": "f3623e499577604ae26933e172f771fd9bbe08c9fdf3d5e66fa6f9f20dc4d9ee"
     },
     "storage.js": {
       "package": "arkszept-js",
-      "sha256": "181c5344c06cad16552887aba54a07b3342f4bf07cbc157a8afd08dd1c6bb09a"
+      "sourceSha256": "181c5344c06cad16552887aba54a07b3342f4bf07cbc157a8afd08dd1c6bb09a",
+      "sha256": "cb4ed3bb93ab6d8b48b1641b9f225aa394aed35aa6436cb6af6e7ef50921e2e7"
     },
     "character_context.js": {
       "package": "arkszept-js",
-      "sha256": "d1167a53b07790f6e59ad36f6496860a163ebb8b11fbb17bf78176cf2343e4ab"
+      "sourceSha256": "d1167a53b07790f6e59ad36f6496860a163ebb8b11fbb17bf78176cf2343e4ab",
+      "sha256": "780197a2a4a3ae65ba630dabff4d0f07481c2eb8bacfd9f95ecc1bf38eb8695c"
     },
     "arkszept_audio.js": {
       "package": "arkszept-js-media",
+      "sourceSha256": "f28dfe9f96e5e6675c922977754c99d0f7ccc473a5cf873ad618d574bf538d7d",
       "sha256": "f28dfe9f96e5e6675c922977754c99d0f7ccc473a5cf873ad618d574bf538d7d"
     },
     "arkszept_audio_worklet.js": {
       "package": "arkszept-js-media",
+      "sourceSha256": "79b9726b507375d20ac19622880438d7dc32873e94fc4e264d531c34ee139040",
       "sha256": "79b9726b507375d20ac19622880438d7dc32873e94fc4e264d531c34ee139040"
     },
     "vos_wasm.js": {
       "package": "arkszept-js-media",
+      "sourceSha256": "fa07c6d8721a9668d388e68676db41b13108f32ff3a795be1abfead5f6d451ee",
       "sha256": "fa07c6d8721a9668d388e68676db41b13108f32ff3a795be1abfead5f6d451ee"
     },
     "avif_wasm.js": {
       "package": "arkszept-js-media",
+      "sourceSha256": "588e31550505bec0aabfbdbe814e1bafe3e95b315da4f3f140118a3a5262ca07",
       "sha256": "588e31550505bec0aabfbdbe814e1bafe3e95b315da4f3f140118a3a5262ca07"
     },
     "avif_enc.js": {
       "package": "arkszept-js-media",
+      "sourceSha256": "c6805e62cae5c1b9870fcc0448437da9e4edfc58c3da264af52361281082c63c",
       "sha256": "c6805e62cae5c1b9870fcc0448437da9e4edfc58c3da264af52361281082c63c"
     },
     "arkszept_opus.js": {
       "package": "arkszept-js-media",
+      "sourceSha256": "11a8507d4036952526bf866e0ea109e5fbd2bebca072266d8bff1586020541bb",
       "sha256": "11a8507d4036952526bf866e0ea109e5fbd2bebca072266d8bff1586020541bb"
     },
     "arkszept_codec2.js": {
       "package": "arkszept-js-media",
+      "sourceSha256": "fa58cc882fa5a5c05abd675d7e77c2e9caf48c5fc20cf4735dc37e21eda2b65b",
       "sha256": "fa58cc882fa5a5c05abd675d7e77c2e9caf48c5fc20cf4735dc37e21eda2b65b"
     }
   }

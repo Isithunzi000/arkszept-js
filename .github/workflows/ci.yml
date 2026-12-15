@@ -29,6 +29,9 @@ jobs:
       - name: Node test suite
         run: node --test tests/*.test.mjs
 
+      - name: arkszept-js core package suite
+        run: node --test packages/arkszept-js/test/
+
       - name: Commit message guard
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
