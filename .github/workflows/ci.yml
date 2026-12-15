@@ -30,10 +30,10 @@ jobs:
         run: node --test tests/*.test.mjs
 
       - name: arkszept-js core package suite
-        run: node --test packages/arkszept-js/test/
+        run: node --test packages/arkszept-js/test/*.test.mjs
 
       - name: arkszept-js-media package suite
-        run: node --test packages/arkszept-js-media/test/
+        run: node --test packages/arkszept-js-media/test/*.test.mjs
 
       - name: Commit message guard
         env:
