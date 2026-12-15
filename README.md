@@ -30,9 +30,14 @@ provenance drift.
 
 ## Status
 
-Work in progress — package sources land in `packages/*/src/` in the upcoming
-core and media waves. Both packages will be published to npm as `arkszept-js`
-and `arkszept-js-media` (MIT) when ready.
+Both packages are implemented and fully tested:
+
+- `packages/arkszept-js` — protocol core (see its README for the API and the
+  `ASK_*` error-code table).
+- `packages/arkszept-js-media` — media codecs and the audio adapter.
+
+Publication to npm (`arkszept-js`, `arkszept-js-media`, MIT) happens only on
+explicit owner approval.
 
 ## License
 

@@ -32,6 +32,9 @@ jobs:
       - name: arkszept-js core package suite
         run: node --test packages/arkszept-js/test/
 
+      - name: arkszept-js-media package suite
+        run: node --test packages/arkszept-js-media/test/
+
       - name: Commit message guard
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message }}

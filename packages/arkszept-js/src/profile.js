@@ -64,4 +64,13 @@ export const arkadiaProfile = deepFreeze({
         skipNoVoice:    "starsza wersja — brak głosu (VoS)",
         skipOverBudget: "nagranie nie mieści się w budżecie",
     },
+    // Web audio adapter session errors (consumed by arkszept-js-media).
+    // Shown to the user verbatim by the clients. Values are byte-identical
+    // with the source plugin's adapter (ASCII-folded Polish).
+    audio: {
+        recordingInProgress: "Nagrywanie juz trwa",
+        noActiveRecording:   "Brak aktywnego nagrania",
+        closedOrAborted:     "Nagrywanie zamkniete lub przerwane",
+        workletAckTimeout:   "AudioWorklet ACK timeout",
+    },
 });

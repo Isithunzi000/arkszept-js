@@ -1,7 +1,7 @@
 {
   "name": "arkszept-js-media",
   "version": "1.0.0",
-  "description": "Media codecs for the arkszept-js protocol: Opus and Codec2 voice over WebM/diet containers, AVIF image encoding, embedded WASM binaries, browser audio graph. Companion package of arkszept-js; browser-only.",
+  "description": "Browser media codecs for the arkszept-js protocol: Opus and Codec2 voice (embedded WASM), AVIF image encoding, WebM mux/demux helpers. Zero dependencies, ESM, Node >= 18 and browsers. Self-contained: the core modules it builds on (webm, vos, host profile) ship inside the package.",
   "author": "Isithunzi000",
   "license": "MIT",
   "type": "module",
@@ -9,8 +9,7 @@
   "files": [
     "src/",
     "LICENSE",
-    "README.md",
-    "THIRD-PARTY-NOTICES.md"
+    "README.md"
   ],
   "engines": {
     "node": ">=18"
@@ -32,5 +31,8 @@
     "webm",
     "wasm",
     "browser"
-  ]
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  }
 }
