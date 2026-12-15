@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repo": "Isithunzi000/arkadia-dargoth-arkszept",
+    "sha": "0a0963609104c6f9e087852515fb3f7fe10c87a3",
+    "tarball": "https://codeload.github.com/Isithunzi000/arkadia-dargoth-arkszept/tar.gz/0a0963609104c6f9e087852515fb3f7fe10c87a3"
+  },
+  "files": {
+    "wire.js": {
+      "package": "arkszept-js",
+      "sha256": "592e4f1203b053c5fb17d61d6a0c70d26ed931fee60865755e2135f7b180c561"
+    },
+    "ios.js": {
+      "package": "arkszept-js",
+      "sha256": "87e28d839b90a0048bcdf0feb80e7cdfcf8d933b1c9fa1fa1f34d989c5841523"
+    },
+    "ios_state.js": {
+      "package": "arkszept-js",
+      "sha256": "26be88b71cac76baa398926ed8dd774f376c0fcb176346cb3945085d4feff099"
+    },
+    "webm.js": {
+      "package": "arkszept-js",
+      "sha256": "d32c0ed346d62d8816bf7be7f49b8f4c65862987276b0d8a54bbb989b88436f4"
+    },
+    "vos.js": {
+      "package": "arkszept-js",
+      "sha256": "36b9784c1023bffa990aab402ae1da71a310fdd31d2b279a2f9a761d0fbacea5"
+    },
+    "emoji.js": {
+      "package": "arkszept-js",
+      "sha256": "127f4bf2794222e2d9ccdaa787755c71f8f01ccc5a0b68fc640aecd5fae02258"
+    },
+    "storage.js": {
+      "package": "arkszept-js",
+      "sha256": "181c5344c06cad16552887aba54a07b3342f4bf07cbc157a8afd08dd1c6bb09a"
+    },
+    "character_context.js": {
+      "package": "arkszept-js",
+      "sha256": "d1167a53b07790f6e59ad36f6496860a163ebb8b11fbb17bf78176cf2343e4ab"
+    },
+    "arkszept_audio.js": {
+      "package": "arkszept-js-media",
+      "sha256": "f28dfe9f96e5e6675c922977754c99d0f7ccc473a5cf873ad618d574bf538d7d"
+    },
+    "arkszept_audio_worklet.js": {
+      "package": "arkszept-js-media",
+      "sha256": "79b9726b507375d20ac19622880438d7dc32873e94fc4e264d531c34ee139040"
+    },
+    "vos_wasm.js": {
+      "package": "arkszept-js-media",
+      "sha256": "fa07c6d8721a9668d388e68676db41b13108f32ff3a795be1abfead5f6d451ee"
+    },
+    "avif_wasm.js": {
+      "package": "arkszept-js-media",
+      "sha256": "588e31550505bec0aabfbdbe814e1bafe3e95b315da4f3f140118a3a5262ca07"
+    },
+    "avif_enc.js": {
+      "package": "arkszept-js-media",
+      "sha256": "c6805e62cae5c1b9870fcc0448437da9e4edfc58c3da264af52361281082c63c"
+    },
+    "arkszept_opus.js": {
+      "package": "arkszept-js-media",
+      "sha256": "11a8507d4036952526bf866e0ea109e5fbd2bebca072266d8bff1586020541bb"
+    },
+    "arkszept_codec2.js": {
+      "package": "arkszept-js-media",
+      "sha256": "fa58cc882fa5a5c05abd675d7e77c2e9caf48c5fc20cf4735dc37e21eda2b65b"
+    }
+  }
+}

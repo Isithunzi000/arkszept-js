@@ -1,0 +1,16 @@
+{
+  "name": "arkszept-js-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ArkSzept protocol libraries for MUD clients (monorepo root)",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs && python3 -m unittest discover -s tests -t . -v"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

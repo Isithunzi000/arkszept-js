@@ -1,2 +1,41 @@
 # arkszept-js
-ArkSzept libraries
+
+**arkszept-js** is the protocol core of ArkSzept — end-to-end encrypted
+messaging for MUD games — packaged as a universal JavaScript library.
+It carries the complete wire protocol (X25519 key agreement, AES-GCM message
+encryption, framed base32 transport, contact pairing, timed messages,
+reactions, delete/wipe control frames, image and voice budgets) with zero
+dependencies, as pure ESM for Node.js >= 18 and modern browsers.
+
+The package is host-agnostic: it ships with a ready-made profile for the
+MUD Arkadia and adapts to any other game through a host profile (carrier
+commands, error patterns, notice strings, per-carrier limits). Frame
+constants (marker, alphabet, frame layout) are a fixed interoperability
+contract between communicating clients.
+
+## Packages
+
+| Package | Contents |
+|---|---|
+| `arkszept-js` | Protocol core: wire format, crypto, contact machines, image/voice budgeting, storage adapters. |
+| `arkszept-js-media` | Browser media codecs: Opus and Codec2 voice, AVIF images, embedded WASM. |
+
+## Repository layout
+
+This repository is an npm workspaces monorepo. `IMPORT-MANIFEST.json` pins
+every module to its origin commit in
+[Isithunzi000/arkadia-dargoth-arkszept](https://github.com/Isithunzi000/arkadia-dargoth-arkszept)
+with per-file sha256; `tests/import-manifest.test.mjs` fails closed on any
+provenance drift.
+
+## Status
+
+Work in progress — package sources land in `packages/*/src/` in the upcoming
+core and media waves. Both packages will be published to npm as `arkszept-js`
+and `arkszept-js-media` (MIT) when ready.
+
+## License
+
+MIT (see [LICENSE](LICENSE)). Third-party WASM binaries bundled in
+`arkszept-js-media` remain under their own licenses, listed in
+THIRD-PARTY-NOTICES.md.

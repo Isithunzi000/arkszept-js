@@ -1,0 +1,41 @@
+{
+  "name": "arkszept-js",
+  "version": "1.0.0",
+  "description": "End-to-end encrypted messaging protocol core for MUD games: X25519 + AES-GCM, framed base32 wire format, contact pairing, reactions, timed messages, image and voice budgets. Zero dependencies, ESM, Node >= 18 and browsers. Host-agnostic: ships with an Arkadia profile, adapts to any MUD via a host profile.",
+  "author": "Isithunzi000",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "src/",
+    "LICENSE",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Isithunzi000/arkszept-js"
+  },
+  "keywords": [
+    "arkadia",
+    "arkszept",
+    "mud",
+    "arkadia-mud",
+    "mud-client",
+    "e2e",
+    "e2ee",
+    "end-to-end-encryption",
+    "encryption",
+    "crypto",
+    "secure-messaging",
+    "whisper",
+    "telepathy",
+    "voice-messages",
+    "x25519",
+    "aes-gcm",
+    "gmcp"
+  ]
+}
