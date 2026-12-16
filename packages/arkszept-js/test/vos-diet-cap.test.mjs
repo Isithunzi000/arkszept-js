@@ -1,50 +1,53 @@
 // ---------------------------------------------------------------------------
-// Fala 4.0.19: cap czasu dieta liczony z budzetu tieru + Opus CBR per tier.
-// RED udowodniony lokalnie na 42b9fc7: eksporty VOICE_DIET_BITRATE_BPS,
-// VOICE_DIET_FLOOR_MS, voiceDietCapMs, opusDietBytes nie istnieja, a
-// cutVoiceCap nie przyjmuje jawnego capMs.
-// Arytmetyka CBR: ramka 20 ms = bitrate/400 bajtow; kontener diet
+// Drabinka best-fit (biblioteka 1.1.0): capy rungow liczone z budzetu
+// (Opus CBR 12k/8k/6k + Codec2 3200/2400/1300), cap nagrania =
+// min(stop trybu, cap najgorszego rungu). RED udowodniony lokalnie:
+// eksporty VOICE_OPUS_RUNGS, voiceLadderCaps, voiceCapMs nie istnieja.
+// Arytmetyka CBR: ramka 20 ms = bitrate/400 bajtow; kontener Opus
 // = 2 B naglowek + 2 B/pakiet (patrz tests/vos-diet.test.mjs).
 // ---------------------------------------------------------------------------
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { voiceBudgetBytes } from '../src/wire.js';
 import {
-    VOICE_DIET_BITRATE_BPS,
-    VOICE_DIET_FLOOR_MS,
-    voiceDietCapMs,
+    VOICE_OPUS_RUNGS,
+    VOICE_HARD_STOP_MS,
+    VOICE_HARD_STOP_SOLO_MS,
+    voiceLadderCaps,
+    voiceCapMs,
     opusDietBytes,
     cutVoiceCap,
     resampleTo8k,
 } from '../src/vos.js';
 
-describe("diet-cap: cap czasu dieta per tier (budzetowy, CBR)", () => {
-    test("stale: bity per tier + podloga 5 s", () => {
-        assert.deepEqual(VOICE_DIET_BITRATE_BPS, { 1: 12000, 2: 8000, 3: 6400 });
-        assert.equal(VOICE_DIET_FLOOR_MS, 5000);
+describe("ladder-cap: capy rungow per budzet", () => {
+    test("stale: rungi Opus 12k/8k/6k", () => {
+        assert.deepEqual(VOICE_OPUS_RUNGS, [12000, 8000, 6000]);
     });
-    test("solo N=1: 12 kbps, cap 8720 ms w budzecie 13 980 B", () => {
-        assert.equal(voiceDietCapMs(1, voiceBudgetBytes(6), 0), 8720);
+    test("13 980 B: rungi Opus 8720/12700/16440 ms (kazdy rung w budzecie)", () => {
+        const caps = voiceLadderCaps(voiceBudgetBytes(6));
+        assert.equal(caps.opus[0].capMs, 8720);
+        assert.equal(caps.opus[1].capMs, 12700);
+        assert.equal(caps.opus[2].capMs, 16440);
         // 436 ramek x (30 B ramka + 2 B kontener) + 2 B naglowek = 13 954
         assert.equal(opusDietBytes(12000, 8720), 436 * 32 + 2);
         assert.ok(opusDietBytes(12000, 8720) <= voiceBudgetBytes(6));
     });
-    test("duo N=2: 8 kbps, cap 6320 ms w budzecie 6 975 B", () => {
-        assert.equal(voiceDietCapMs(2, voiceBudgetBytes(3), 0), 6320);
-        assert.equal(opusDietBytes(8000, 6320), 316 * 22 + 2);
-        assert.ok(opusDietBytes(8000, 6320) <= voiceBudgetBytes(3));
+    test("4640 B: capy C2 11 600/15 460/26 480; worst rung 26 480", () => {
+        const caps = voiceLadderCaps(voiceBudgetBytes(2));
+        assert.equal(caps.c2[0].capMs, 11600);
+        assert.equal(caps.c2[1].capMs, 15460);
+        assert.equal(caps.c2[2].capMs, 26480);
+        assert.equal(caps.worstCapMs, 26480);
     });
-    test("trio N=3: 6,4 kbps, cap 5140 ms w budzecie 4 640 B", () => {
-        assert.equal(voiceDietCapMs(3, voiceBudgetBytes(2), 0), 5140);
-        assert.equal(opusDietBytes(6400, 5140), 257 * 18 + 2);
-        assert.ok(opusDietBytes(6400, 5140) <= voiceBudgetBytes(2));
+    test("voiceCapMs = min(stop trybu, worst rung): solo/szept 30 000, multi 10 000", () => {
+        assert.equal(voiceCapMs(voiceBudgetBytes(6), "solo"), VOICE_HARD_STOP_SOLO_MS);
+        assert.equal(voiceCapMs(voiceBudgetBytes(3), "multi"), VOICE_HARD_STOP_MS);
+        // telepatia (4640 B): worst rung 26 480 < stop 30 000
+        assert.equal(voiceCapMs(voiceBudgetBytes(2), "solo"), 26480);
     });
-    test("grupa N>=4: brak dieta (cap ponizej podlogi 5 s)", () => {
-        assert.equal(voiceDietCapMs(4, voiceBudgetBytes(1), 0), null);
-        assert.equal(voiceDietCapMs(8, voiceBudgetBytes(1), 0), null);
-    });
-    test("caption skraca cap (100 B => solo 8660 ms)", () => {
-        assert.equal(voiceDietCapMs(1, voiceBudgetBytes(6), 100), 8660);
+    test("caption skraca cap (100 B => telepatia 25 920 ms)", () => {
+        assert.equal(voiceCapMs(voiceBudgetBytes(2), "solo", 100), 25920);
     });
     test("opusDietBytes: niepelne ramki zaokraglane w gore", () => {
         assert.equal(opusDietBytes(12000, 1000), 50 * 32 + 2);

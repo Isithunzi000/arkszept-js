@@ -58,38 +58,39 @@ describe("W2: voiceBudgetBytes (pkt 16.1)", () => {
 });
 
 describe("W2: pickCodec zbudzetem per tier (16.5 v1.8)", () => {
-    test("20 s per tiery (caps 0x21, bez diet): 6 linii -> 3200, 3 -> 2400, 2 -> 1300, 1 -> null", () => {
+    test("20 s per tiery (caps 0x21): 6 linii -> 3200, 3 -> 2400, 2 -> 1300, 1 -> null", () => {
         const caps = 0x21;
         assert.equal(codec2Bytes(0, 20000), 8000); // 1000 ramek x 8 B
         assert.equal(codec2Bytes(1, 20000), 6000);
         assert.equal(codec2Bytes(2, 20000), 3500);
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, dietBytes: null, peerCaps: caps }), 0);
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(3), durationMs: 20000, captionLen: 0, dietBytes: null, peerCaps: caps }), 1);
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(2), durationMs: 20000, captionLen: 0, dietBytes: null, peerCaps: caps }), 2);
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(1), durationMs: 20000, captionLen: 0, dietBytes: null, peerCaps: caps }), null);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, peerCaps: caps }), 0);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(3), durationMs: 20000, captionLen: 0, peerCaps: caps }), 1);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(2), durationMs: 20000, captionLen: 0, peerCaps: caps }), 2);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(1), durationMs: 20000, captionLen: 0, peerCaps: caps }), null);
     });
 
     test("nagranie 20 s NIE jest odrzucane po czasie, tylko po budzecie (sufit 30 s)", () => {
         // na starym kodzie: null juz przy > 10 s — regresja celowa
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, dietBytes: null, peerCaps: 0x21 }), 0);
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 30000, captionLen: 0, dietBytes: null, peerCaps: 0x21 }), 0); // 3200: 12 000 <= 13 980
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 30001, captionLen: 0, dietBytes: null, peerCaps: 0x21 }), null);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, peerCaps: 0x21 }), 0);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 30000, captionLen: 0, peerCaps: 0x21 }), 0); // 3200: 12 000 <= 13 980
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 30001, captionLen: 0, peerCaps: 0x21 }), null);
     });
 
-    test("diet na szczycie per tier: Opus gdy sie miesci w budzecie tieru", () => {
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, dietBytes: 1500, peerCaps: 0x21 }), 6);
-        // diet za duzy nawet w 6 liniach -> spadek na Codec2
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, dietBytes: 20000, peerCaps: 0x21 }), 0);
+    test("rungs Opus na szczycie per tier: 6 gdy najlepszy rung sie miesci", () => {
+        // 5 s w 6 liniach: 12k = 250 x 32 + 2 = 8002 <= 13 980
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 5000, captionLen: 0, peerCaps: 0x21 }), 6);
+        // 20 s przekracza kazdy rung Opus -> spadek na Codec2
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, peerCaps: 0x21 }), 0);
         // caption zjada budzet tieru
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(3), durationMs: 20000, captionLen: 100, dietBytes: null, peerCaps: 0x21 }), 1);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(3), durationMs: 20000, captionLen: 100, peerCaps: 0x21 }), 1);
     });
 
     test("bez budgetBytes = budzet v1.7 (2305) — kompatybilnosc wywolan", () => {
-        assert.equal(pickCodec({ durationMs: 2000, captionLen: 0, dietBytes: 1300, peerCaps: 0x21 }), 6);
-        assert.equal(pickCodec({ durationMs: 10000, captionLen: 0, dietBytes: null, peerCaps: 0x21 }), 2);
+        assert.equal(pickCodec({ durationMs: 2000, captionLen: 0, peerCaps: 0x21 }), 6);
+        assert.equal(pickCodec({ durationMs: 10000, captionLen: 0, peerCaps: 0x21 }), 2);
         // 10 001 ms @ budzet 2305: 1300 miesci (1757 B) — ponad 30 s dopiero null
-        assert.equal(pickCodec({ durationMs: 10001, captionLen: 0, dietBytes: null, peerCaps: 0x21 }), 2);
-        assert.equal(pickCodec({ durationMs: 20000, captionLen: 0, dietBytes: null, peerCaps: 0x21 }), null);
+        assert.equal(pickCodec({ durationMs: 10001, captionLen: 0, peerCaps: 0x21 }), 2);
+        assert.equal(pickCodec({ durationMs: 20000, captionLen: 0, peerCaps: 0x21 }), null);
     });
 });
 
@@ -138,7 +139,7 @@ describe("W2: planMulticastVariants liczy budzet od N (tier v1.8)", () => {
 
     test("N=2 -> tier 3 linie: 20 s w 2400 miesci sie", () => {
         const plan = planMulticastVariants({
-            durationMs: 20000, captionLen: 0, dietBytes: null,
+            durationMs: 20000, captionLen: 0,
             recipients: [rec("Adam", 0x21), rec("Bartek", 0x21)],
         });
         assert.equal(plan.variants.length, 1);
@@ -149,7 +150,7 @@ describe("W2: planMulticastVariants liczy budzet od N (tier v1.8)", () => {
     test("N=6 -> tier 1 linia: 20 s nie miesci sie — pomijani z powodem", () => {
         const recipients = ["Adam", "Bartek", "Ewa", "Ala", "Bob", "Celina"].map(n => rec(n, 0x21));
         const plan = planMulticastVariants({
-            durationMs: 20000, captionLen: 0, dietBytes: null, recipients,
+            durationMs: 20000, captionLen: 0, recipients,
         });
         assert.equal(plan.variants.length, 0);
         assert.equal(plan.skipped.length, 6);
@@ -158,7 +159,7 @@ describe("W2: planMulticastVariants liczy budzet od N (tier v1.8)", () => {
 
     test("odbiorca bez caps bit0 skipowany jak dziś (tier liczony od N)", () => {
         const plan = planMulticastVariants({
-            durationMs: 20000, captionLen: 0, dietBytes: null,
+            durationMs: 20000, captionLen: 0,
             recipients: [rec("Adam", 0x21), rec("Bartek", 0x20)], // bit0=0
         });
         assert.equal(plan.variants.length, 1);

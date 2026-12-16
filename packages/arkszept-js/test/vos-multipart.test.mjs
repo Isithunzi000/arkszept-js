@@ -40,7 +40,7 @@ function patternedBytes(len, seed) {
 
 // zlote przypadki: [nazwa, codecId, tierL, durationMs, caption, bitstreamLen]
 const CASES = [
-    ["Opus-diet solo tier-6 (komunikatorowa)", 6, 6, 2500, "Hej", 3000],
+    ["Opus solo tier-6 (komunikatorowa)", 6, 6, 2500, "Hej", 3000],
     ["Codec2 3200 solo tier-6 (dobra radiowa)", 0, 6, 6000, "", 2400],
     ["Codec2 2400 multicast tier-3 (radiowa)", 1, 3, 6000, "Grupa", 1800],
     ["Codec2 1300 solo-tele tier-2 (radiowa taktyczna)", 2, 2, 20480, "", 3328],

@@ -55,40 +55,40 @@ test("diet: webm -> demux -> diet -> unpack == te same pakiety", () => {
     packets.forEach((p, i) => assert.deepEqual([...out.packets[i]], [...p]));
 });
 
-test("drabinka: diet (6) wygrywa gdy peer ma bit5", () => {
+test("drabinka: Opus (6) wygrywa gdy peer ma bit5 i rung sie miesci", () => {
+    // budzet domyslny 2305: 2 s w rungu 8k = 100 x 22 + 2 = 2202 B <= 2305
     assert.equal(
-        pickCodec({ durationMs: 2000, captionLen: 0, dietBytes: 1300, peerCaps: 0x29 }),
+        pickCodec({ durationMs: 2000, captionLen: 0, peerCaps: 0x29 }),
         6
     );
 });
 
 test("W7: brak bit5 -> NIE legacy (4 wyciety), spadek na Codec2", () => {
     assert.equal(
-        pickCodec({ durationMs: 2000, captionLen: 0, dietBytes: 1300, peerCaps: 0x09 }),
+        pickCodec({ durationMs: 2000, captionLen: 0, peerCaps: 0x09 }),
         0
     );
 });
 
-test("W7: bit5 ale brak bitstreamu diet -> spadek na Codec2 (nie legacy)", () => {
+test("bit5 ale za dlugie na kazdy rung Opus -> spadek na Codec2 (nie legacy)", () => {
+    // 9 s @ budzet 2305: rungi Opus od 7652 B wzwyz; C2 1300 = 1575 B
     assert.equal(
-        pickCodec({ durationMs: 2000, captionLen: 0, dietBytes: null, peerCaps: 0x29 }),
-        0
+        pickCodec({ durationMs: 9000, captionLen: 0, peerCaps: 0x29 }),
+        2
     );
 });
 
-test("drabinka: diet za duzy -> codec2", () => {
-    // powyzej budzetu 2305
+test("drabinka: ponad twardy stop solo -> null", () => {
     assert.equal(
-        pickCodec({ durationMs: 2000, captionLen: 0, dietBytes: 4000, peerCaps: 0x29 }),
-        0
+        pickCodec({ durationMs: 30001, captionLen: 0, peerCaps: 0x29 }),
+        null
     );
 });
 
-test("multicast: grupowanie per kodek z diet; W7: sam bit3 (0x09) laduje w Codec2", () => {
+test("multicast: grupowanie per rung drabinki; W7: sam bit3 (0x09) laduje w Codec2", () => {
     const plan = planMulticastVariants({
         durationMs: 2000,
         captionLen: 0,
-        dietBytes: 1300,
         recipients: [
             { name: "Ala", caps: 0x29 },
             { name: "Bolek", caps: 0x09 },
