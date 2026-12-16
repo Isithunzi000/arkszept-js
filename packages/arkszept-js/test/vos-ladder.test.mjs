@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
-// Unified best-fit codec ladder (spec 16.5, library 1.1.0): one ladder for
+// Unified best-fit codec ladder (spec 16.5, library 1.2.0): one ladder for
 // every carrier - Opus CBR rungs 12k/8k/6k (peer caps bit5 required) then
-// Codec2 3200/2400/1300. Best fit by actual duration after silence trim,
+// Codec2 3200/2400 (1300 wypadlo z nadawania 1.2.0, odbior zostaje). Best fit by actual duration after silence trim,
 // computed analytically (opusDietBytes / codec2Bytes) - no trial encoding.
 // Recording cap = min(hard stop of the mode, worst-rung cap for the budget).
 // Carrier keeps only protocol rules (telepathy = 2 lines + solo, multicast
@@ -53,37 +53,39 @@ describe("ladder: per-rung caps co do ms (4 budgets)", () => {
         assert.equal(caps.opus[0].bps, 12000);
         assert.equal(caps.opus[1].bps, 8000);
         assert.equal(caps.opus[2].bps, 6000);
-        // 3200: floor(13980/8)=1747 x 20 = 34 940 > 30 000 (stop binds)
+        // 3200: floor(13980/8)=1747 x 20 = 34 940; 2400: floor(13980/6)=2330 x 20 = 46 600
         assert.equal(caps.c2[0].codecId, 0);
         assert.equal(caps.c2[0].capMs, 34940);
-        assert.equal(caps.worstCapMs, Math.floor(B6 / 7) * 40);
+        assert.equal(caps.c2[1].codecId, 1);
+        assert.equal(caps.c2[1].capMs, 46600);
+        assert.equal(caps.worstCapMs, Math.floor(B6 / 6) * 20);
     });
 
     test("6975 B (multicast 2): 4340/6320/8200, C2 3200 17 420 > stop 10 s", () => {
         const caps = voiceLadderCaps(B3);
         assert.deepEqual(caps.opus.map((r) => r.capMs), [4340, 6320, 8200]);
-        assert.equal(caps.c2[0].capMs, 17420);
+        assert.deepEqual(caps.c2.map((r) => r.capMs), [17420, 23240]);
     });
 
-    test("4640 B (multicast 3 / telepatia): 2880/4200/5440, C2 11 600/15 460/26 480", () => {
+    test("4640 B (multicast 3 / telepatia): 2880/4200/5440, C2 11 600/15 460", () => {
         const caps = voiceLadderCaps(B2);
         assert.deepEqual(caps.opus.map((r) => r.capMs), [2880, 4200, 5440]);
-        assert.deepEqual(caps.c2.map((r) => r.capMs), [11600, 15460, 26480]);
-        assert.equal(caps.worstCapMs, 26480);
+        assert.deepEqual(caps.c2.map((r) => r.capMs), [11600, 15460]);
+        assert.equal(caps.worstCapMs, 15460);
     });
 
-    test("2305 B (multicast 4+): 1420/2080/2700, C2 5760/7680/13 160", () => {
+    test("2305 B (multicast 4+): 1420/2080/2700, C2 5760/7680", () => {
         const caps = voiceLadderCaps(B1);
         assert.deepEqual(caps.opus.map((r) => r.capMs), [1420, 2080, 2700]);
-        assert.deepEqual(caps.c2.map((r) => r.capMs), [5760, 7680, 13160]);
+        assert.deepEqual(caps.c2.map((r) => r.capMs), [5760, 7680]);
     });
 
     test("cap wynika z dokladnie dopasowanej ramki (fit == cap, fit+1 frame odpada)", () => {
         const caps = voiceLadderCaps(B2);
-        const worst = caps.c2[2]; // 1300: 26 480 ms = 662 ramki x 7 B = 4634 B
-        assert.equal(codec2Bytes(2, worst.capMs), 662 * 7);
-        assert.ok(codec2Bytes(2, worst.capMs) <= B2);
-        assert.ok(codec2Bytes(2, worst.capMs + 40) > B2, "o jedna ramke za duzo");
+        const worst = caps.c2[1]; // 2400: 15 460 ms = 773 ramki x 6 B = 4638 B
+        assert.equal(codec2Bytes(1, worst.capMs), 773 * 6);
+        assert.ok(codec2Bytes(1, worst.capMs) <= B2);
+        assert.ok(codec2Bytes(1, worst.capMs + 20) > B2, "o jedna ramke za duzo");
         // Opus: 12k cap 2880 = 144 ramki x 32 B + 2 = 4610
         assert.equal(opusDietBytes(12000, 2880), 144 * 32 + 2);
         assert.ok(opusDietBytes(12000, 2880 + 20) > B2);
@@ -98,16 +100,19 @@ describe("ladder: voiceCapMs = min(stop trybu, worst rung)", () => {
 
     test("multicast (6975 B): worst rung > stop -> stop 10 000", () => {
         assert.equal(voiceCapMs(B3, "multi"), VOICE_HARD_STOP_MS);
-        assert.equal(voiceCapMs(B1, "multi"), VOICE_HARD_STOP_MS);
     });
 
-    test("telepatia (4640 B): worst rung 26 480 < stop 30 000 -> 26 480", () => {
-        assert.equal(voiceCapMs(B2, "solo"), 26480);
+    test("multicast 4+ (2305 B): worst rung 7 680 < stop -> 7 680", () => {
+        assert.equal(voiceCapMs(B1, "multi"), 7680);
+    });
+
+    test("telepatia (4640 B): worst rung 15 460 < stop 30 000 -> 15 460", () => {
+        assert.equal(voiceCapMs(B2, "solo"), 15460);
     });
 
     test("caption skraca cap telepatii (budzet - caption)", () => {
-        // caption 100 B -> budget 4540: floor(4540/7)=648 x 40 = 25 920
-        assert.equal(voiceCapMs(B2, "solo", 100), 25920);
+        // caption 100 B -> budget 4540: floor(4540/6)=756 x 20 = 15 120
+        assert.equal(voiceCapMs(B2, "solo", 100), 15120);
     });
 });
 
@@ -131,8 +136,8 @@ describe("ladder: pickCodec best-fit analityczny", () => {
     });
 
     test("ponad worst cap -> null (nic nie miesci sie w budzecie)", () => {
-        assert.equal(pickCodec({ budgetBytes: B2, durationMs: 26480, captionLen: 0, peerCaps: 0x21 }), 2);
-        assert.equal(pickCodec({ budgetBytes: B2, durationMs: 26481, captionLen: 0, peerCaps: 0x21 }), null);
+        assert.equal(pickCodec({ budgetBytes: B2, durationMs: 15460, captionLen: 0, peerCaps: 0x21 }), 1);
+        assert.equal(pickCodec({ budgetBytes: B2, durationMs: 15461, captionLen: 0, peerCaps: 0x21 }), null);
         assert.equal(pickCodec({ budgetBytes: B2, durationMs: 30000, captionLen: 0, peerCaps: 0x21 }), null);
     });
 
@@ -150,7 +155,7 @@ describe("ladder: pickCodec best-fit analityczny", () => {
 
     test("bez budgetBytes = budzet v1.7 (2305) - kompatybilnosc wywolan", () => {
         assert.equal(pickCodec({ durationMs: 2000, captionLen: 0, peerCaps: 0x21 }), 6);
-        assert.equal(pickCodec({ durationMs: 10001, captionLen: 0, peerCaps: 0x21 }), 2);
+        assert.equal(pickCodec({ durationMs: 10001, captionLen: 0, peerCaps: 0x21 }), null);
         assert.equal(pickCodec({ durationMs: 20000, captionLen: 0, peerCaps: 0x21 }), null);
     });
 });

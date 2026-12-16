@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-// Drabinka best-fit (biblioteka 1.1.0): capy rungow liczone z budzetu
-// (Opus CBR 12k/8k/6k + Codec2 3200/2400/1300), cap nagrania =
+// Drabinka best-fit (biblioteka 1.2.0): capy rungow liczone z budzetu
+// (Opus CBR 12k/8k/6k + Codec2 3200/2400; 1300 odbior-only od 1.2.0), cap nagrania =
 // min(stop trybu, cap najgorszego rungu). RED udowodniony lokalnie:
 // eksporty VOICE_OPUS_RUNGS, voiceLadderCaps, voiceCapMs nie istnieja.
 // Arytmetyka CBR: ramka 20 ms = bitrate/400 bajtow; kontener Opus
@@ -33,21 +33,20 @@ describe("ladder-cap: capy rungow per budzet", () => {
         assert.equal(opusDietBytes(12000, 8720), 436 * 32 + 2);
         assert.ok(opusDietBytes(12000, 8720) <= voiceBudgetBytes(6));
     });
-    test("4640 B: capy C2 11 600/15 460/26 480; worst rung 26 480", () => {
+    test("4640 B: capy C2 11 600/15 460; worst rung 15 460", () => {
         const caps = voiceLadderCaps(voiceBudgetBytes(2));
         assert.equal(caps.c2[0].capMs, 11600);
         assert.equal(caps.c2[1].capMs, 15460);
-        assert.equal(caps.c2[2].capMs, 26480);
-        assert.equal(caps.worstCapMs, 26480);
+        assert.equal(caps.worstCapMs, 15460);
     });
     test("voiceCapMs = min(stop trybu, worst rung): solo/szept 30 000, multi 10 000", () => {
         assert.equal(voiceCapMs(voiceBudgetBytes(6), "solo"), VOICE_HARD_STOP_SOLO_MS);
         assert.equal(voiceCapMs(voiceBudgetBytes(3), "multi"), VOICE_HARD_STOP_MS);
-        // telepatia (4640 B): worst rung 26 480 < stop 30 000
-        assert.equal(voiceCapMs(voiceBudgetBytes(2), "solo"), 26480);
+        // telepatia (4640 B): worst rung 15 460 < stop 30 000
+        assert.equal(voiceCapMs(voiceBudgetBytes(2), "solo"), 15460);
     });
-    test("caption skraca cap (100 B => telepatia 25 920 ms)", () => {
-        assert.equal(voiceCapMs(voiceBudgetBytes(2), "solo", 100), 25920);
+    test("caption skraca cap (100 B => telepatia 15 120 ms)", () => {
+        assert.equal(voiceCapMs(voiceBudgetBytes(2), "solo", 100), 15120);
     });
     test("opusDietBytes: niepelne ramki zaokraglane w gore", () => {
         assert.equal(opusDietBytes(12000, 1000), 50 * 32 + 2);

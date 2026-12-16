@@ -58,14 +58,13 @@ describe("W2: voiceBudgetBytes (pkt 16.1)", () => {
 });
 
 describe("W2: pickCodec zbudzetem per tier (16.5 v1.8)", () => {
-    test("20 s per tiery (caps 0x21): 6 linii -> 3200, 3 -> 2400, 2 -> 1300, 1 -> null", () => {
+    test("20 s per tiery (caps 0x21): 6 linii -> 3200, 3 -> 2400, 2 -> null, 1 -> null", () => {
         const caps = 0x21;
         assert.equal(codec2Bytes(0, 20000), 8000); // 1000 ramek x 8 B
         assert.equal(codec2Bytes(1, 20000), 6000);
-        assert.equal(codec2Bytes(2, 20000), 3500);
         assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(6), durationMs: 20000, captionLen: 0, peerCaps: caps }), 0);
         assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(3), durationMs: 20000, captionLen: 0, peerCaps: caps }), 1);
-        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(2), durationMs: 20000, captionLen: 0, peerCaps: caps }), 2);
+        assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(2), durationMs: 20000, captionLen: 0, peerCaps: caps }), null);
         assert.equal(pickCodec({ budgetBytes: voiceBudgetBytes(1), durationMs: 20000, captionLen: 0, peerCaps: caps }), null);
     });
 
@@ -87,9 +86,9 @@ describe("W2: pickCodec zbudzetem per tier (16.5 v1.8)", () => {
 
     test("bez budgetBytes = budzet v1.7 (2305) — kompatybilnosc wywolan", () => {
         assert.equal(pickCodec({ durationMs: 2000, captionLen: 0, peerCaps: 0x21 }), 6);
-        assert.equal(pickCodec({ durationMs: 10000, captionLen: 0, peerCaps: 0x21 }), 2);
-        // 10 001 ms @ budzet 2305: 1300 miesci (1757 B) — ponad 30 s dopiero null
-        assert.equal(pickCodec({ durationMs: 10001, captionLen: 0, peerCaps: 0x21 }), 2);
+        // budzet 2305: 2400 miesci do ~7,6 s; powyzej -> null (1300 wypadlo)
+        assert.equal(pickCodec({ durationMs: 10000, captionLen: 0, peerCaps: 0x21 }), null);
+        assert.equal(pickCodec({ durationMs: 10001, captionLen: 0, peerCaps: 0x21 }), null);
         assert.equal(pickCodec({ durationMs: 20000, captionLen: 0, peerCaps: 0x21 }), null);
     });
 });

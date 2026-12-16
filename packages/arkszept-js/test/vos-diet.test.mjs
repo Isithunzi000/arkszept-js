@@ -70,11 +70,11 @@ test("W7: brak bit5 -> NIE legacy (4 wyciety), spadek na Codec2", () => {
     );
 });
 
-test("bit5 ale za dlugie na kazdy rung Opus -> spadek na Codec2 (nie legacy)", () => {
-    // 9 s @ budzet 2305: rungi Opus od 7652 B wzwyz; C2 1300 = 1575 B
+test("bit5 ale za dlugie na kazdy rung Opus -> null (drabinka konczy sie na 2400)", () => {
+    // 9 s @ budzet 2305: rungi Opus od 7652 B wzwyz; 2400 = 2700 B > 2305
     assert.equal(
         pickCodec({ durationMs: 9000, captionLen: 0, peerCaps: 0x29 }),
-        2
+        null
     );
 });
 
