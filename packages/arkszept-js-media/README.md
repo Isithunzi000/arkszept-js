@@ -141,7 +141,7 @@ by `tests/media-sync.test.mjs` — after changing core, run
 ## Tests
 
 ```sh
-npm test        # 67 tests: adapter lifecycle, WASM goldens, AVIF hashes, sync guard
+npm test        # 68 tests: adapter lifecycle, WASM goldens, AVIF hashes, sync guard
 ```
 
 ## License

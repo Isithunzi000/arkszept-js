@@ -109,7 +109,7 @@ test("readme: media README documents the full media-specific surface", () => {
     }
 });
 
-const PIN_COUNTS = { "packages/arkszept-js/README.md": 325, "packages/arkszept-js-media/README.md": 67 };
+const PIN_COUNTS = { "packages/arkszept-js/README.md": 325, "packages/arkszept-js-media/README.md": 68 };
 
 test("readme: stated test counts match the pinned reality", () => {
     for (const [rel, expected] of Object.entries(PIN_COUNTS)) {
