@@ -74,7 +74,7 @@
         "arkszept_opus.js": {
             "package": "arkszept-js-media",
             "sourceSha256": "11a8507d4036952526bf866e0ea109e5fbd2bebca072266d8bff1586020541bb",
-            "sha256": "df7b1734af9de5b8f7ef60eec940c39f3e3bbcd492734f08890b27a03c8ed11d"
+            "sha256": "6300b70006d20b2e889eb0e93f7be34eb966cd84bf12102045e0f87402e6e6bc"
         },
         "arkszept_codec2.js": {
             "package": "arkszept-js-media",
