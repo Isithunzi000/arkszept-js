@@ -9,13 +9,16 @@ The package is self-contained: the core modules it builds on (`webm.js`,
 `vos.js`, `wire.js`, `profile.js`) ship inside the package, so relative
 imports work both on npm and in flat vendored layouts.
 
-- **Voice codecs**: Codec2 (ids 0-3) and Opus (diet) WASM builds with a lazy,
-  injectable loader; encode/decode through the adapter or the raw emscripten
-  factories.
+- **Voice codecs**: Codec2 (ids 0-3) and an Opus four-rung ladder
+  (24k/12k/8k/6k bit/s) WASM builds with a lazy, injectable loader; the
+  ladder takes a per-source application mode (VOIP for microphone, AUDIO
+  for files — file encoding stops at the 12k rung and overlong files are
+  cut to that budget floor); encode/decode through the adapter or the raw
+  emscripten factories.
 - **AVIF**: the stock `@jsquash/avif` encoder build (deterministic output,
   pinned by golden hashes in the test suite).
 - **Audio adapter**: `createWebVosAdapter` — worklet-based recording (PCM at
-  8 kHz or anti-aliased resample), Codec2 encode/decode, WebM/Opus diet
+  8 kHz or anti-aliased resample), Codec2 encode/decode, WebM/Opus ladder
   encoding, playback with a Safari WASM fallback, and audio file decoding.
 - **Web Audio worklet source** exported as a string for hosts that inject it
   themselves.
@@ -121,7 +124,7 @@ by `tests/media-sync.test.mjs` — after changing core, run
 ## Tests
 
 ```sh
-npm test        # 56 tests: adapter lifecycle, WASM goldens, AVIF hashes, sync guard
+npm test        # 67 tests: adapter lifecycle, WASM goldens, AVIF hashes, sync guard
 ```
 
 ## License

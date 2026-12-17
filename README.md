@@ -13,6 +13,12 @@ commands, error patterns, notice strings, per-carrier limits). Frame
 constants (marker, alphabet, frame layout) are a fixed interoperability
 contract between communicating clients.
 
+Voice encoding runs a four-rung Opus ladder (24k, 12k, 8k, 6k bit/s) with a
+per-source application mode: microphone recordings use the full ladder in
+VOIP mode, audio files encode only at the 24k/12k rungs in AUDIO mode, and
+overlong files are cut to the 12k-rung budget floor instead of being
+rejected.
+
 ## Packages
 
 | Package | Contents |
