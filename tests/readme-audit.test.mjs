@@ -119,3 +119,14 @@ test("readme: stated test counts match the pinned reality", () => {
             `${rel}: README says ${m[1]}, pinned reality is ${expected} — bump both`);
     }
 });
+
+const NPM_PKG = (p) => `https://www.npmjs.com/package/${p}`;
+
+test("readme: packages cross-link each other via absolute npm URLs", () => {
+    assert.ok(coreReadme.includes(NPM_PKG("arkszept-js-media")),
+        "core README must link the media package via its absolute npm URL");
+    assert.ok(mediaReadme.includes(NPM_PKG("arkszept-js")),
+        "media README must link the core package via its absolute npm URL");
+    assert.ok(!/\]\(\.\.\/arkszept-js\//.test(mediaReadme),
+        "media README: relative cross-link breaks once rendered on npm");
+});

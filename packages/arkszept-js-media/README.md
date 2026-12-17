@@ -1,7 +1,7 @@
 # arkszept-js-media
 
 **arkszept-js-media** is the media companion of
-[arkszept-js](../arkszept-js/README.md) — the browser codecs and the audio
+[arkszept-js](https://www.npmjs.com/package/arkszept-js) — the browser codecs and the audio
 adapter of the ArkSzept protocol: Opus and Codec2 voice (embedded WASM), AVIF
 image encoding, and a recording/playback adapter built on the Web Audio API.
 

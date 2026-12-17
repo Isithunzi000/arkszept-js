@@ -25,6 +25,15 @@ this package is the single source of truth for the wire protocol.
 
 Zero dependencies. Pure ESM. Node.js >= 18 and modern browsers.
 
+## Companion package
+
+This package is codec-free by design. For browser voice and image support —
+Opus and Codec2 codecs (embedded WASM), AVIF image encoding, WebM mux/demux,
+and a recording/playback adapter — use the companion package
+[arkszept-js-media](https://www.npmjs.com/package/arkszept-js-media). It is
+self-contained (it ships its own copies of the core modules it builds on), so
+it works both on npm and in flat vendored layouts.
+
 ## Install
 
 ```sh
@@ -186,4 +195,6 @@ npm test        # 325 tests: protocol vectors, fuzz, profile defaults, exports
 ## License
 
 MIT (see [LICENSE](../../LICENSE)). See the repository root README for the
-full monorepo layout and the companion `arkszept-js-media` package.
+full monorepo layout, or the
+[arkszept-js-media](https://www.npmjs.com/package/arkszept-js-media) package
+page for the companion.
