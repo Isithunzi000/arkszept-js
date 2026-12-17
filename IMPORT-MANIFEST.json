@@ -29,7 +29,7 @@
     "vos.js": {
       "package": "arkszept-js",
       "sourceSha256": "36b9784c1023bffa990aab402ae1da71a310fdd31d2b279a2f9a761d0fbacea5",
-      "sha256": "01b9a9b79ba4ec37a57bc9940eb2634ac316463977e7354a7b65b16b2ce414d6"
+      "sha256": "b38b4cbda3ee0b17096df47b60ff688b69c87acdc01a468c8a5cc156505f559d"
     },
     "emoji.js": {
       "package": "arkszept-js",

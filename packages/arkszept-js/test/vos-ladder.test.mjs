@@ -30,8 +30,8 @@ const B2 = voiceBudgetBytes(2); //  4 640 - multicast 3 / telepathy
 const B1 = voiceBudgetBytes(1); //  2 305 - multicast 4+
 
 describe("ladder: rung table", () => {
-    test("VOICE_OPUS_RUNGS = 12000/8000/6000 (best first)", () => {
-        assert.deepEqual(VOICE_OPUS_RUNGS, [12000, 8000, 6000]);
+    test("VOICE_OPUS_RUNGS = 24000/12000/8000/6000 (best first)", () => {
+        assert.deepEqual(VOICE_OPUS_RUNGS, [24000, 12000, 8000, 6000]);
     });
 
     test("rungs are monotonically wider down the ladder (every budget)", () => {
@@ -47,12 +47,13 @@ describe("ladder: rung table", () => {
 });
 
 describe("ladder: per-rung caps co do ms (4 budgets)", () => {
-    test("13 980 B (szept 1:1): 8720/12700/16440, C2 do sufitu", () => {
+    test("13 980 B (szept 1:1): 4500/8720/12700/16440, C2 do sufitu", () => {
         const caps = voiceLadderCaps(B6);
-        assert.deepEqual(caps.opus.map((r) => r.capMs), [8720, 12700, 16440]);
-        assert.equal(caps.opus[0].bps, 12000);
-        assert.equal(caps.opus[1].bps, 8000);
-        assert.equal(caps.opus[2].bps, 6000);
+        assert.deepEqual(caps.opus.map((r) => r.capMs), [4500, 8720, 12700, 16440]);
+        assert.equal(caps.opus[0].bps, 24000);
+        assert.equal(caps.opus[1].bps, 12000);
+        assert.equal(caps.opus[2].bps, 8000);
+        assert.equal(caps.opus[3].bps, 6000);
         // 3200: floor(13980/8)=1747 x 20 = 34 940; 2400: floor(13980/6)=2330 x 20 = 46 600
         assert.equal(caps.c2[0].codecId, 0);
         assert.equal(caps.c2[0].capMs, 34940);
@@ -61,22 +62,22 @@ describe("ladder: per-rung caps co do ms (4 budgets)", () => {
         assert.equal(caps.worstCapMs, Math.floor(B6 / 6) * 20);
     });
 
-    test("6975 B (multicast 2): 4340/6320/8200, C2 3200 17 420 > stop 10 s", () => {
+    test("6975 B (multicast 2): 2240/4340/6320/8200, C2 3200 17 420 > stop 10 s", () => {
         const caps = voiceLadderCaps(B3);
-        assert.deepEqual(caps.opus.map((r) => r.capMs), [4340, 6320, 8200]);
+        assert.deepEqual(caps.opus.map((r) => r.capMs), [2240, 4340, 6320, 8200]);
         assert.deepEqual(caps.c2.map((r) => r.capMs), [17420, 23240]);
     });
 
-    test("4640 B (multicast 3 / telepatia): 2880/4200/5440, C2 11 600/15 460", () => {
+    test("4640 B (multicast 3 / telepatia): 1480/2880/4200/5440, C2 11 600/15 460", () => {
         const caps = voiceLadderCaps(B2);
-        assert.deepEqual(caps.opus.map((r) => r.capMs), [2880, 4200, 5440]);
+        assert.deepEqual(caps.opus.map((r) => r.capMs), [1480, 2880, 4200, 5440]);
         assert.deepEqual(caps.c2.map((r) => r.capMs), [11600, 15460]);
         assert.equal(caps.worstCapMs, 15460);
     });
 
-    test("2305 B (multicast 4+): 1420/2080/2700, C2 5760/7680", () => {
+    test("2305 B (multicast 4+): 740/1420/2080/2700, C2 5760/7680", () => {
         const caps = voiceLadderCaps(B1);
-        assert.deepEqual(caps.opus.map((r) => r.capMs), [1420, 2080, 2700]);
+        assert.deepEqual(caps.opus.map((r) => r.capMs), [740, 1420, 2080, 2700]);
         assert.deepEqual(caps.c2.map((r) => r.capMs), [5760, 7680]);
     });
 
@@ -89,6 +90,9 @@ describe("ladder: per-rung caps co do ms (4 budgets)", () => {
         // Opus: 12k cap 2880 = 144 ramki x 32 B + 2 = 4610
         assert.equal(opusDietBytes(12000, 2880), 144 * 32 + 2);
         assert.ok(opusDietBytes(12000, 2880 + 20) > B2);
+        // 24k cap 1480 = 74 ramki x 62 B + 2 = 4590
+        assert.equal(opusDietBytes(24000, 1480), 74 * 62 + 2);
+        assert.ok(opusDietBytes(24000, 1480 + 20) > B2);
     });
 });
 
@@ -125,7 +129,9 @@ describe("ladder: pickCodec best-fit analityczny", () => {
     });
 
     test("best-fit po dlugosci: krotkie nagranie zawsze najlepszy rung, id dalej 6", () => {
-        // 13 980 B: 8.7 s -> 12k, 12.7 s -> 8k, 16.4 s -> 6k, 20 s -> C2 3200
+        // 13 980 B: 4.5 s -> 24k, 8.7 s -> 12k, 12.7 s -> 8k, 16.4 s -> 6k, 20 s -> C2 3200
+        assert.equal(pickCodec({ budgetBytes: B6, durationMs: 4500, captionLen: 0, peerCaps: 0x21 }), 6);
+        assert.equal(pickCodec({ budgetBytes: B6, durationMs: 4501, captionLen: 0, peerCaps: 0x21 }), 6);
         assert.equal(pickCodec({ budgetBytes: B6, durationMs: 8720, captionLen: 0, peerCaps: 0x21 }), 6);
         assert.equal(pickCodec({ budgetBytes: B6, durationMs: 8721, captionLen: 0, peerCaps: 0x21 }), 6);
         assert.equal(pickCodec({ budgetBytes: B6, durationMs: 12700, captionLen: 0, peerCaps: 0x21 }), 6);

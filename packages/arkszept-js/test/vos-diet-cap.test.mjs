@@ -22,13 +22,17 @@ import {
 
 describe("ladder-cap: capy rungow per budzet", () => {
     test("stale: rungi Opus 12k/8k/6k", () => {
-        assert.deepEqual(VOICE_OPUS_RUNGS, [12000, 8000, 6000]);
+        assert.deepEqual(VOICE_OPUS_RUNGS, [24000, 12000, 8000, 6000]);
     });
-    test("13 980 B: rungi Opus 8720/12700/16440 ms (kazdy rung w budzecie)", () => {
+    test("13 980 B: rungi Opus 4500/8720/12700/16440 ms (kazdy rung w budzecie)", () => {
         const caps = voiceLadderCaps(voiceBudgetBytes(6));
-        assert.equal(caps.opus[0].capMs, 8720);
-        assert.equal(caps.opus[1].capMs, 12700);
-        assert.equal(caps.opus[2].capMs, 16440);
+        assert.equal(caps.opus[0].capMs, 4500);
+        assert.equal(caps.opus[1].capMs, 8720);
+        assert.equal(caps.opus[2].capMs, 12700);
+        assert.equal(caps.opus[3].capMs, 16440);
+        // 225 ramek x (60 B ramka + 2 B kontener) + 2 B naglowek = 13 952
+        assert.equal(opusDietBytes(24000, 4500), 225 * 62 + 2);
+        assert.ok(opusDietBytes(24000, 4500) <= voiceBudgetBytes(6));
         // 436 ramek x (30 B ramka + 2 B kontener) + 2 B naglowek = 13 954
         assert.equal(opusDietBytes(12000, 8720), 436 * 32 + 2);
         assert.ok(opusDietBytes(12000, 8720) <= voiceBudgetBytes(6));

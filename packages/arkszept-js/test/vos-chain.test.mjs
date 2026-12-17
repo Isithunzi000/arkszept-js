@@ -3,7 +3,9 @@
 // rungi od best-fit w dol do floor — enkodowanie probuje po kolei, pierwszy
 // sukces wygrywa. Floor: mikrofon = C2 2400 (codec 1), plik = C2 3200
 // (codec 0). 1300 wypadlo z nadawczej drabinki (odbior zostaje).
-// voiceOpusFloorCapMs: cap pliku = cap rungu Opus 6k.
+// voiceOpusFloorCapMs: cap ostatniego rungu Opus (6k).
+// Biblioteka 1.3.0: rung 24k na gorze drabinki; plikowa podloga = 12k —
+// voiceFileCapMs = cap rungu 12k, VOICE_OPUS_FILE_RUNGS = [24000, 12000].
 // RED udowodniony lokalnie: eksporty rungChain i voiceOpusFloorCapMs
 // nie istnieja w bibliotece 1.1.0.
 // ---------------------------------------------------------------------------
@@ -13,6 +15,8 @@ import { voiceBudgetBytes } from '../src/wire.js';
 import {
     rungChain,
     voiceOpusFloorCapMs,
+    voiceFileCapMs,
+    VOICE_OPUS_FILE_RUNGS,
     voiceCapMs,
     pickCodec,
     opusDietBytes,
@@ -22,11 +26,18 @@ import {
 const B6 = voiceBudgetBytes(6); // 13 980 - szept 1:1
 const B3 = voiceBudgetBytes(3); //  6 975 - duo
 const B2 = voiceBudgetBytes(2); //  4 640 - trio / telepatia
+const B1 = voiceBudgetBytes(1); //  2 305 - multicast 4+
 
 const opus = (bps) => ({ codecId: 6, bps });
 const c2 = (codecId) => ({ codecId });
 
 describe("rungChain: kolejnosc od best-fit do floor", () => {
+    test("4 s @ 13 980 B, caps 0x21, floor 2400: 24k -> 12k -> 8k -> 6k -> 3200 -> 2400", () => {
+        assert.deepEqual(rungChain(B6, 4000, 0x21, 1), [
+            opus(24000), opus(12000), opus(8000), opus(6000), c2(0), c2(1),
+        ]);
+    });
+
     test("5 s @ 13 980 B, caps 0x21, floor 2400: 12k -> 8k -> 6k -> 3200 -> 2400", () => {
         assert.deepEqual(rungChain(B6, 5000, 0x21, 1), [
             opus(12000), opus(8000), opus(6000), c2(0), c2(1),
@@ -39,6 +50,12 @@ describe("rungChain: kolejnosc od best-fit do floor", () => {
 
     test("30 s @ 13 980 B, floor 2400: [3200, 2400] (cap nadawczy 30 000)", () => {
         assert.deepEqual(rungChain(B6, 30000, 0x21, 1), [c2(0), c2(1)]);
+    });
+
+    test("floor pliku 3200 ucina na C2 3200: 4 s -> 24k..6k -> 3200", () => {
+        assert.deepEqual(rungChain(B6, 4000, 0x21, 0), [
+            opus(24000), opus(12000), opus(8000), opus(6000), c2(0),
+        ]);
     });
 
     test("floor pliku 3200 ucina na C2 3200: 5 s -> 12k..6k -> 3200", () => {
@@ -96,5 +113,27 @@ describe("voiceOpusFloorCapMs: cap pliku = cap rungu Opus 6k", () => {
 
     test("cap pliku < cap nagrania mikrofonu (szept: 16 440 < 30 000)", () => {
         assert.ok(voiceOpusFloorCapMs(B6) < voiceCapMs(B6, "solo"));
+    });
+});
+
+describe("voiceFileCapMs: cap pliku = cap rungu Opus 12k (podloga plikowa 1.3.0)", () => {
+    test("VOICE_OPUS_FILE_RUNGS = [24000, 12000]", () => {
+        assert.deepEqual(VOICE_OPUS_FILE_RUNGS, [24000, 12000]);
+    });
+
+    test("13 980 B -> 8 720 ms; 6975 B -> 4 340 ms; 4640 B -> 2 880 ms; 2305 B -> 1 420 ms", () => {
+        assert.equal(voiceFileCapMs(B6), 8720);
+        assert.equal(voiceFileCapMs(B3), 4340);
+        assert.equal(voiceFileCapMs(B2), 2880);
+        assert.equal(voiceFileCapMs(B1), 1420);
+    });
+
+    test("cap pliku (12k) < cap ostatniego rungu (6k): 8 720 < 16 440", () => {
+        assert.ok(voiceFileCapMs(B6) < voiceOpusFloorCapMs(B6));
+    });
+
+    test("caption skraca cap pliku", () => {
+        // 13 980 - 100 = 13 880: floor(13878/32) = 433 x 20 = 8 660
+        assert.equal(voiceFileCapMs(B6, 100), 8660);
     });
 });
