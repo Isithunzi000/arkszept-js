@@ -27,6 +27,23 @@ Zero runtime dependencies. Pure ESM. Node.js >= 18 (codec modules and file
 processing) and modern browsers (the adapter additionally needs the Web Audio
 API and `navigator.mediaDevices`).
 
+## Public API by module
+
+The media-specific surface (guard: `tests/readme-audit.test.mjs` at the
+repository root). The package also bundles synced copies of the core
+modules — `wire.js`, `vos.js`, `webm.js`, `profile.js` — with the identical
+API to `arkszept-js`, re-exported from the package entry.
+
+| Module | Exports |
+|---|---|
+| `arkszept_audio.js` | `createWebVosAdapter` |
+| `arkszept_audio_worklet.js` | `ARKSZEPT_AUDIO_WORKLET_SOURCE` |
+| `arkszept_codec2.js` | default export — `createArkszeptCodec2` |
+| `arkszept_opus.js` | default export — `createArkszeptOpus` |
+| `avif_enc.js` | default export — `Module`, re-exported from the entry as `createAvifEnc` |
+| `vos_wasm.js` | `CODEC2_WASM_B64`, `OPUS_WASM_B64` |
+| `avif_wasm.js` | `AVIF_WASM_B64` |
+
 ## Install
 
 ```sh

@@ -23,8 +23,8 @@ rejected.
 
 | Package | Contents |
 |---|---|
-| `arkszept-js` | Protocol core: wire format, crypto, contact machines, image/voice budgeting, storage adapters. |
-| `arkszept-js-media` | Browser media codecs: Opus and Codec2 voice, AVIF images, embedded WASM. |
+| [`arkszept-js`](packages/arkszept-js/README.md) | Protocol core: wire format, crypto, contact machines, image/voice budgeting, storage adapters. Full API table, `ASK_*` error codes, usage examples. |
+| [`arkszept-js-media`](packages/arkszept-js-media/README.md) | Browser media codecs: Opus and Codec2 voice, AVIF images, embedded WASM, Web Audio adapter. |
 
 ## Repository layout
 

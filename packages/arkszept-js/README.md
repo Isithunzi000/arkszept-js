@@ -79,13 +79,23 @@ texts, constants), `voice` (skip-reason strings).
 
 ## Public API by module
 
+Every export of every module is listed here (guard:
+`tests/readme-audit.test.mjs` fails closed on drift). Deep imports
+(`arkszept-js/src/wire.js`) stay valid on npm; the bare package import
+re-exports all of it via `src/index.js`.
+
 | Module | Exports |
 |---|---|
-| `wire.js` | `ALPHA`, `MARKER2`, `Reassembler`, `EchoTracker`, `SendErrorTracker`, `TtlSet`, `Session2`, `ContactMachine2`, `EntropyPool2`, `base32Encode`, `base32Decode`, `armorPayload`, `estimateMsgLines`, `parseFrame2`, `deriveSessionKeys2`, `ratchetForward`, `sasFromFp8`, `noticeIncoming`, `noticeEcho`, `noticeTelepathy`, `noticeTelepathyEcho`, `noticeTelepathyInvalid`, `whisperCommand`, `telepathyCommand`, `makeKeygen2`, `setDefaultCrypt`, `createWebCryptoCrypt`, `voiceBudgetBytes` |
-| `ios.js` | `imageBudgetBytes`, `imageInnerBytes`, `imageWireLines`, `IMAGE_MAX_DIM`, `IMAGE_MAX_LINES`, `cooldownRemaining` |
-| `ios_state.js` | `createIosPreviewState`, `imagePreviewLabel`, `IMG_STATE_EMPTY`, `IMG_STATE_READY`, `IMG_NOTE_PROCESSING`, `IMG_ERR_WITH_PREV` |
+| `wire.js` — constants & frame/inner type tags | `ALPHA`, `CHUNK_SIZE`, `DELETE_MAX_COUNTERS`, `ENTROPY_MIN_EVENTS`, `FRAME_MSG`, `FRAME_PAIR_ACCEPT`, `FRAME_PAIR_OFFER`, `FRAME_PAIR_REJECT`, `FRAME_RESET_NOTIFY`, `HISTORY_CAP`, `IMAGE_CAPTION_MAX_BYTES_WIRE`, `IMAGE_KNOWN_FORMATS`, `IMAGE_MAX_DIM_WIRE`, `INNER2_DELETE`, `INNER2_IMAGE`, `INNER2_REACTION`, `INNER2_TEXT`, `INNER2_TEXT_TIMED`, `INNER2_UNPAIR`, `INNER2_VOICE`, `INNER2_WIPE_HISTORY`, `MACHINE_SNAPSHOT_VERSION`, `MARKER2`, `MAX_PARTS`, `MAX_SEND_COUNTER`, `MAX_SKIP`, `NON_ALPHA_RE`, `REACTION_EMOJIS`, `TIMED_TEXT_MAX_TTL_SEC`, `VOICE_KNOWN_CODECS`, `VOICE_MAX_BODY`, `VOICE_MAX_CAPTION_BYTES`, `VOICE_MAX_DURATION_MS`, `VOICE_TIER_MAX_LINES` |
+| `wire.js` — sessions, machines, trackers | `ContactMachine2`, `EchoTracker`, `EntropyPool2`, `Reassembler`, `SendErrorTracker`, `Session2`, `TtlSet`, `bufferKey`, `createWebCryptoCrypt`, `makeKeygen2`, `parseMachineSnapshot2`, `pushCapped`, `setDefaultCrypt` |
+| `wire.js` — armor, frames, parsing | `aadFromCounter2`, `armorPayload`, `base32Decode`, `base32Encode`, `compareBytes`, `dec2`, `enc2`, `estimateInnerLines`, `estimateMsgLines`, `matchHeader2`, `msgIdFromCounter`, `normalizeComposerText`, `parseFrame2`, `stripNonAlpha` |
+| `wire.js` — crypto primitives | `decryptMsg2`, `deriveSessionKeys2`, `encryptMsg2`, `hkdfExpand2`, `hkdfExtract2`, `nonceFromCounter2`, `ratchetForward`, `sasFromFp8`, `x25519`, `x25519Base` |
+| `wire.js` — frame & inner builders | `buildDeleteInner`, `buildImageInner`, `buildMsgFrame`, `buildPairAcceptFrame`, `buildPairOfferFrame`, `buildPairRejectFrame`, `buildReactionInner`, `buildResetNotifyFrame`, `buildTextTimedInner`, `buildUnpairInner`, `buildVoiceInner`, `buildWipeHistoryInner`, `parseImageInner`, `parseVoiceInner` |
+| `wire.js` — notices & carrier commands | `noticeEcho`, `noticeIncoming`, `noticeTelepathy`, `noticeTelepathyEcho`, `noticeTelepathyInvalid`, `telepathyCommand`, `voiceBudgetBytes`, `whisperCommand` |
+| `ios.js` | `IMAGE_CAPTION_MAX_BYTES`, `IMAGE_FORMAT_AVIF`, `IMAGE_FORMAT_WEBP`, `IMAGE_INPUT_MAX_BYTES`, `IMAGE_MAX_DIM`, `IMAGE_MAX_LINES`, `IMAGE_SOURCE_MAX_DIM`, `IMAGE_SOURCE_MAX_PIXELS`, `IMAGE_SOURCE_MAX_RGBA_BYTES`, `IOS_COOLDOWN_LS_KEY`, `IOS_COOLDOWN_MS`, `IOS_DECODE_TIMEOUT_MS`, `IOS_PRESETS`, `IOS_RUNG_TIMEOUT_MS`, `assertImageWireFit`, `cooldownRemaining`, `imageBudgetBytes`, `imageFits`, `imageInnerBytes`, `imageLines`, `imageWireLines`, `readImageMetadata`, `runIosLadder`, `validateDecodedImage`, `validateImageDimensions`, `validateImageInputBytes`, `validateImageRungGeometry`, `withIosTimeout` |
+| `ios_state.js` | `IMG_ERR_NO_PREV`, `IMG_ERR_WITH_PREV`, `IMG_NOTE_GRAY`, `IMG_NOTE_PROCESSING`, `IMG_NOTE_SEND_WAIT`, `IMG_STATE_EMPTY`, `IMG_STATE_PROVISIONAL`, `IMG_STATE_READY`, `createIosPreviewState`, `imagePreviewLabel` |
+| `vos.js` | `CODEC_LABELS`, `VOICE_C2_RUNGS`, `VOICE_HARD_STOP_MS`, `VOICE_HARD_STOP_SOLO_MS`, `VOICE_OPUS_FILE_RUNGS`, `VOICE_OPUS_RUNGS`, `VOICE_TIER_LINES`, `codec2Bytes`, `cutVoiceCap`, `downmixToMono`, `opusDietBytes`, `pickCodec`, `planMulticastVariants`, `resampleTo48k`, `resampleTo8k`, `rungChain`, `trimSilence`, `voiceBitstreamComplete`, `voiceCapMs`, `voiceFileCapMs`, `voiceLadderCaps`, `voiceMinimumSamples`, `voiceOpusFloorCapMs`, `voiceTierLines` |
 | `webm.js` | `muxOpusWebM`, `demuxOpusWebM`, `packOpusDiet`, `unpackOpusDiet`, `writeVint` |
-| `vos.js` | `trimSilence`, `pickCodec`, `planMulticastVariants`, `voiceTierLines`, `resampleTo8k`, `resampleTo48k`, `VOICE_HARD_STOP_MS` |
 | `emoji.js` | `EMOJI_SECTIONS`, `EMOJI_ALL` |
 | `storage.js` | `createStorageAdapter`, `createLocalStorageAdapter` |
 | `character_context.js` | `createCharacterContext` |
@@ -170,7 +180,7 @@ source.
 ## Tests
 
 ```sh
-npm test        # 288 tests: protocol vectors, fuzz, profile defaults, exports
+npm test        # 325 tests: protocol vectors, fuzz, profile defaults, exports
 ```
 
 ## License
